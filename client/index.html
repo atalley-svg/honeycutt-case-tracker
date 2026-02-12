@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Honeycutt v. Wells Fargo — Case Tracker</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;600;700&family=DM+Sans:wght@400;500;600;700&display=swap');
+  :root {
+    --sage: #5a7a6b;
+    --sage-light: #7a9e8c;
+    --sage-dim: rgba(90,122,107,0.10);
+    --sage-border: rgba(90,122,107,0.2);
+    --warm-bg: #fdfcfa;
+    --warm-card: rgba(255,255,255,0.85);
+    --warm-hover: rgba(90,122,107,0.06);
+    --warm-tab: #f0ece7;
+    --red: #c05050;
+    --red-dim: rgba(192,80,80,0.08);
+    --green: #4a8a5c;
+    --green-dim: rgba(74,138,92,0.08);
+    --blue: #5080b0;
+    --blue-dim: rgba(80,128,176,0.08);
+    --orange: #c08040;
+    --orange-dim: rgba(192,128,64,0.08);
+    --text: #2c2c2c;
+    --text-dim: #7a7570;
+    --bg: #fdfcfa;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+  }
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(ellipse at 30% 0%, rgba(90,122,107,0.05) 0%, transparent 60%),
+      radial-gradient(ellipse at 70% 100%, rgba(180,160,130,0.04) 0%, transparent 60%);
+    pointer-events: none;
+  }
+  /* ===== AUTH SCREEN ===== */
+  .auth-overlay {
+    position: fixed; inset: 0; z-index: 9999;
+    background: var(--bg);
+    display: flex; align-items: center; justify-content: center;
+    flex-direction: column;
+  }
+  .auth-overlay.hidden { display: none; }
+  .auth-box {
+    text-align: center;
+    max-width: 380px;
+    padding: 40px;
+  }
+  .auth-box h2 {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 28px;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 8px;
+  }
+  .auth-box p {
+    color: var(--text-dim);
+    font-size: 13px;
+    margin-bottom: 24px;
+  }
+  .auth-input {
+    width: 100%;
+    padding: 12px 16px;
+    border: 2px solid var(--sage-border);
+    border-radius: 8px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    background: white;
+    color: var(--text);
+    outline: none;
+    transition: border-color 0.2s;
+    -webkit-text-security: disc;
+  }
+  .auth-input:focus { border-color: var(--sage); }
+  .auth-btn {
+    width: 100%;
+    margin-top: 12px;
+    padding: 12px;
+    background: var(--sage);
+    color: white;
+    border: none;
+    border-radius: 8px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+  .auth-btn:hover { background: var(--sage-light); }
+  .auth-error {
+    color: var(--red);
+    font-size: 12px;
+    margin-top: 8px;
+    min-height: 18px;
+  }
+  .auth-badge {
+    margin-bottom: 20px;
+    padding: 4px 14px;
+    border: 1px solid var(--sage);
+    color: var(--sage);
+    font-size: 10px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    font-weight: 600;
+    border-radius: 2px;
+    display: inline-block;
+  }
+  /* ===== MAIN APP ===== */
+  .app { display: none; }
+  .app.visible { display: block; }
+  .container {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 40px 24px;
+    position: relative;
+    z-index: 1;
+  }
+  .header {
+    text-align: center;
+    margin-bottom: 48px;
+    padding-bottom: 32px;
+    border-bottom: 1px solid var(--sage-border);
+  }
+  .header-label {
+    font-size: 11px;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    color: var(--sage);
+    margin-bottom: 12px;
+    font-weight: 600;
+  }
+  .header h1 {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 38px;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+    margin-bottom: 8px;
+  }
+  .header p { color: var(--text-dim); font-size: 14px; }
+  .header-badge {
+    display: inline-block;
+    margin-top: 12px;
+    padding: 4px 14px;
+    border: 1px solid var(--red);
+    color: var(--red);
+    font-size: 10px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    font-weight: 600;
+    border-radius: 2px;
+  }
+  .loading {
+    text-align: center;
+    padding: 80px 20px;
+    color: var(--text-dim);
+    font-size: 14px;
+  }
+  .loading-spinner {
+    width: 32px; height: 32px;
+    border: 3px solid var(--sage-border);
+    border-top-color: var(--sage);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+    margin: 0 auto 16px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+  /* Tabs */
+  .tabs {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 36px;
+    background: var(--warm-tab);
+    padding: 4px;
+    border-radius: 8px;
+    border: 1px solid var(--sage-border);
+  }
+  .tab {
+    flex: 1;
+    padding: 12px 16px;
+    text-align: center;
+    cursor: pointer;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-dim);
+    transition: all 0.3s ease;
+    border: none;
+    background: transparent;
+    letter-spacing: 0.3px;
+    font-family: 'DM Sans', sans-serif;
+  }
+  .tab:hover { color: var(--text); background: var(--warm-hover); }
+  .tab.active {
+    background: var(--sage);
+    color: #fff;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+  }
+  .view { display: none; animation: fadeIn 0.4s ease; }
+  .view.active { display: block; }
+  .legend {
+    display: flex;
+    gap: 20px;
+    flex-wrap: wrap;
+    margin-bottom: 24px;
+    padding: 12px 16px;
+    background: var(--warm-card);
+    border-radius: 6px;
+    border: 1px solid var(--sage-border);
+  }
+  .legend-item { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--text-dim); }
+  .legend-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .section-title {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--sage);
+    margin-bottom: 16px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--sage-border);
+  }
+  /* ===== TIMELINE ===== */
+  .timeline { position: relative; padding-left: 40px; }
+  .timeline::before {
+    content: '';
+    position: absolute;
+    left: 16px; top: 0; bottom: 0;
+    width: 2px;
+    background: linear-gradient(180deg, var(--sage), var(--blue), var(--green), var(--sage-dim));
+  }
+  .tl-phase { margin-bottom: 40px; position: relative; }
+  .tl-phase-label { position: relative; margin-bottom: 16px; }
+  .tl-phase-label::before {
+    content: '';
+    position: absolute;
+    left: -32px; top: 50%; transform: translateY(-50%);
+    width: 14px; height: 14px;
+    border-radius: 50%;
+    border: 3px solid var(--sage);
+    background: var(--bg);
+    z-index: 2;
+  }
+  .tl-phase-label h3 {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 22px; font-weight: 700; color: var(--sage);
+  }
+  .tl-phase-label span { font-size: 12px; color: var(--text-dim); }
+  .tl-item {
+    position: relative;
+    margin-bottom: 12px;
+    padding: 14px 18px;
+    background: var(--warm-card);
+    border: 1px solid var(--sage-border);
+    border-radius: 6px;
+    transition: all 0.25s ease;
+  }
+  .tl-item:hover { border-color: var(--sage); transform: translateX(4px); }
+  .tl-item::before {
+    content: '';
+    position: absolute;
+    left: -28px; top: 20px;
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    z-index: 2;
+  }
+  .tl-item.status-urgent::before { background: var(--red); box-shadow: 0 0 6px var(--red); }
+  .tl-item.status-pending::before { background: var(--orange); }
+  .tl-item.status-planned::before { background: var(--blue); }
+  .tl-item.status-future::before { background: #bbb; }
+  .tl-item.status-done::before { background: var(--green); }
+  .tl-date { font-size: 11px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; margin-bottom: 4px; }
+  .tl-item.status-urgent .tl-date { color: var(--red); }
+  .tl-item.status-pending .tl-date { color: var(--orange); }
+  .tl-item.status-planned .tl-date { color: var(--blue); }
+  .tl-item.status-future .tl-date { color: #999; }
+  .tl-item.status-done .tl-date { color: var(--green); }
+  .tl-title { font-weight: 600; font-size: 14px; margin-bottom: 4px; }
+  .tl-desc { font-size: 12px; color: var(--text-dim); line-height: 1.5; }
+  .tl-internal-badge {
+    display: inline-block;
+    padding: 1px 6px;
+    border-radius: 3px;
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    background: var(--orange-dim);
+    color: var(--orange);
+    border: 1px solid rgba(192,128,64,0.3);
+    margin-left: 8px;
+    vertical-align: middle;
+  }
+  /* ===== DECISION TREE ===== */
+  .node {
+    padding: 16px 20px;
+    border-radius: 8px;
+    border: 1px solid var(--sage-border);
+    background: var(--warm-card);
+    min-width: 220px;
+    max-width: 320px;
+    text-align: center;
+    transition: all 0.3s ease;
+  }
+  .node:hover { border-color: var(--sage); transform: translateY(-2px); box-shadow: 0 4px 20px rgba(0,0,0,0.08); }
+  .node.highlight { border-color: var(--sage); background: var(--sage-dim); }
+  .node.outcome-good { border-color: var(--green); background: var(--green-dim); }
+  .node.outcome-neutral { border-color: var(--blue); background: var(--blue-dim); }
+  .node.outcome-escalate { border-color: var(--orange); background: var(--orange-dim); }
+  .node.outcome-bad { border-color: var(--red); background: var(--red-dim); }
+  .node-label { font-size: 10px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--sage); margin-bottom: 6px; font-weight: 600; }
+  .node-title { font-family: 'Cormorant Garamond', serif; font-size: 17px; font-weight: 700; margin-bottom: 6px; }
+  .node-desc { font-size: 11px; color: var(--text-dim); line-height: 1.4; }
+  .tree-level { display: flex; justify-content: center; gap: 20px; margin-bottom: 8px; }
+  .arrow-down { text-align: center; color: var(--sage-border); font-size: 20px; margin: 8px 0; }
+  .branch-row { display: flex; justify-content: center; gap: 24px; margin: 16px 0; flex-wrap: wrap; }
+  .branch-group { display: flex; flex-direction: column; align-items: center; }
+  .branch-label { text-align: center; font-size: 11px; font-weight: 600; color: var(--sage); letter-spacing: 1px; margin: 12px 0 4px; }
+  /* ===== DEADLINES ===== */
+  .deadline-grid { display: grid; gap: 16px; }
+  .deadline-card {
+    display: grid;
+    grid-template-columns: 140px 1fr;
+    background: var(--warm-card);
+    border: 1px solid var(--sage-border);
+    border-radius: 8px;
+    overflow: hidden;
+    transition: all 0.25s ease;
+  }
+  .deadline-card:hover { border-color: var(--sage); transform: translateX(4px); }
+  .deadline-date-col {
+    padding: 18px 16px;
+    display: flex; flex-direction: column; justify-content: center; align-items: center;
+    text-align: center;
+    border-right: 1px solid var(--sage-border);
+  }
+  .deadline-card.critical .deadline-date-col { background: var(--red-dim); }
+  .deadline-card.warning .deadline-date-col { background: var(--orange-dim); }
+  .deadline-card.info .deadline-date-col { background: var(--blue-dim); }
+  .deadline-card.safe .deadline-date-col { background: var(--green-dim); }
+  .deadline-day { font-family: 'Cormorant Garamond', serif; font-size: 28px; font-weight: 700; line-height: 1; }
+  .deadline-card.critical .deadline-day { color: var(--red); }
+  .deadline-card.warning .deadline-day { color: var(--orange); }
+  .deadline-card.info .deadline-day { color: var(--blue); }
+  .deadline-card.safe .deadline-day { color: var(--green); }
+  .deadline-month { font-size: 11px; letter-spacing: 1px; text-transform: uppercase; font-weight: 600; margin-top: 2px; color: var(--text-dim); }
+  .deadline-content { padding: 16px 20px; }
+  .deadline-title { font-weight: 700; font-size: 14px; margin-bottom: 4px; }
+  .deadline-desc { font-size: 12px; color: var(--text-dim); line-height: 1.5; }
+  .countdown-badge {
+    display: inline-block; margin-top: 6px; padding: 2px 8px;
+    border-radius: 10px; font-size: 10px; font-weight: 700; letter-spacing: 0.5px;
+  }
+  .deadline-card.critical .countdown-badge { background: var(--red-dim); color: var(--red); border: 1px solid rgba(192,80,80,0.3); }
+  .deadline-card.warning .countdown-badge { background: var(--orange-dim); color: var(--orange); border: 1px solid rgba(192,128,64,0.3); }
+  /* ===== CLAIMS ===== */
+  .claims-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; }
+  .claim-card {
+    background: var(--warm-card);
+    border: 1px solid var(--sage-border);
+    border-radius: 8px;
+    padding: 20px;
+    transition: all 0.25s ease;
+    position: relative;
+    overflow: hidden;
+  }
+  .claim-card:hover { border-color: var(--sage); transform: translateY(-2px); box-shadow: 0 4px 20px rgba(0,0,0,0.06); }
+  .claim-card::before {
+    content: ''; position: absolute; top: 0; left: 0; width: 4px; height: 100%;
+  }
+  .claim-card.strength-strong::before { background: var(--green); }
+  .claim-card.strength-moderate::before { background: var(--orange); }
+  .claim-card.strength-developing::before { background: var(--blue); }
+  .claim-number {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 32px; font-weight: 700;
+    color: rgba(90,122,107,0.15);
+    position: absolute; top: 10px; right: 16px;
+  }
+  .claim-title { font-family: 'Cormorant Garamond', serif; font-size: 18px; font-weight: 700; margin-bottom: 8px; padding-right: 30px; }
+  .claim-forum { font-size: 10px; letter-spacing: 1px; text-transform: uppercase; color: var(--sage); margin-bottom: 8px; font-weight: 600; }
+  .claim-desc { font-size: 12px; color: var(--text-dim); line-height: 1.5; margin-bottom: 10px; }
+  .claim-strength {
+    display: inline-block; padding: 3px 10px; border-radius: 10px;
+    font-size: 10px; font-weight: 700; letter-spacing: 0.5px;
+  }
+  .strength-strong .claim-strength { background: var(--green-dim); color: var(--green); border: 1px solid rgba(74,138,92,0.3); }
+  .strength-moderate .claim-strength { background: var(--orange-dim); color: var(--orange); border: 1px solid rgba(192,128,64,0.3); }
+  .strength-developing .claim-strength { background: var(--blue-dim); color: var(--blue); border: 1px solid rgba(80,128,176,0.3); }
+  .claim-evidence { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--sage-border); }
+  .claim-evidence-title { font-size: 10px; letter-spacing: 1px; text-transform: uppercase; color: var(--text-dim); margin-bottom: 6px; font-weight: 600; }
+  .evidence-item { font-size: 11px; padding: 2px 0 2px 12px; position: relative; }
+  .evidence-item::before { content: '\203A'; position: absolute; left: 0; color: var(--sage); font-weight: 700; }
+  @media (max-width: 768px) {
+    .header h1 { font-size: 28px; }
+    .tabs { flex-direction: column; }
+    .claims-grid { grid-template-columns: 1fr; }
+    .deadline-card { grid-template-columns: 100px 1fr; }
+    .branch-row { flex-direction: column; align-items: center; }
+    .node { min-width: 260px; max-width: 100%; }
+  }
+</style>
+</head>
+<body>
+<!-- AUTH -->
+<div class="auth-overlay" id="auth">
+  <div class="auth-box">
+    <div class="auth-badge">Client Access</div>
+    <h2>Honeycutt v. Wells Fargo</h2>
+    <p>Your case tracker — prepared by The Talley Law Firm, PLLC<br>Enter password to continue.</p>
+    <input type="password" class="auth-input" id="auth-pw" placeholder="Password" autofocus>
+    <button class="auth-btn" onclick="tryAuth()">Access Case Tracker</button>
+    <div class="auth-error" id="auth-error"></div>
+  </div>
+</div>
+<!-- APP -->
+<div class="app" id="app">
+  <div class="container">
+    <div class="header">
+      <div class="header-label">Dispute Resolution Map</div>
+      <h1>Honeycutt v. Wells Fargo</h1>
+      <p>Interactive Case Trajectory — Last updated <span id="last-updated"></span></p>
+      <div class="header-badge" style="border-color:var(--sage);color:var(--sage)">Prepared for Robyn Renee Honeycutt</div>
+    </div>
+    <div class="tabs">
+      <button class="tab active" onclick="showTab('timeline',this)">Timeline</button>
+      <button class="tab" onclick="showTab('decisions',this)">Decision Tree</button>
+      <button class="tab" onclick="showTab('deadlines',this)">Critical Deadlines</button>
+      <button class="tab" onclick="showTab('claims',this)">Claims Overview</button>
+    </div>
+    <div id="timeline" class="view active">
+      <div class="legend">
+        <div class="legend-item"><div class="legend-dot" style="background:var(--green)"></div> Completed</div>
+        <div class="legend-item"><div class="legend-dot" style="background:var(--red)"></div> Urgent</div>
+        <div class="legend-item"><div class="legend-dot" style="background:var(--orange)"></div> Pending</div>
+        <div class="legend-item"><div class="legend-dot" style="background:var(--blue)"></div> Planned</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#bbb"></div> Future</div>
+      </div>
+      <div id="timeline-content" class="timeline"><div class="loading"><div class="loading-spinner"></div>Loading timeline...</div></div>
+    </div>
+    <div id="decisions" class="view">
+      <div id="decisions-content"><div class="loading"><div class="loading-spinner"></div>Loading decision tree...</div></div>
+    </div>
+    <div id="deadlines" class="view">
+      <div class="section-title">Critical Deadlines &amp; Countdown</div>
+      <div id="deadlines-content" class="deadline-grid"><div class="loading"><div class="loading-spinner"></div>Loading deadlines...</div></div>
+    </div>
+    <div id="claims" class="view">
+      <div class="section-title">Claims Assessment</div>
+      <div id="claims-content" class="claims-grid"><div class="loading"><div class="loading-spinner"></div>Loading claims...</div></div>
+    </div>
+  </div>
+</div>
+<script>
+  const SUPABASE_URL = 'https://qhsfcrnixjzcqhtnwweo.supabase.co';
+  const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFoc2Zjcm5peGp6Y3FodG53d2VvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzA5MjUwOTAsImV4cCI6MjA4NjUwMTA5MH0.W1O0cJlsipMXQNg6800zKQL_XcJGklcezfdXH6HXW28';
+  const CASE_ID = 'a1b2c3d4-e5f6-7890-abcd-ef1234567890';
+  const IS_CLIENT = true;
+  let cachedData = {};
+  // Simple hash for client-side password check
+  function simpleHash(str) {
+    let hash = 0;
+    for (let i = 0; i < str.length; i++) {
+      const char = str.charCodeAt(i);
+      hash = ((hash << 5) - hash) + char;
+      hash |= 0;
+    }
+    return (hash >>> 0).toString(16).slice(0, 8);
+  }
+  function tryAuth() {
+    const pw = document.getElementById('auth-pw').value;
+    if (pw === 'Honeycutt@') {
+      document.getElementById('auth').classList.add('hidden');
+      document.getElementById('app').classList.add('visible');
+      sessionStorage.setItem('hct_auth', 'client');
+      loadAllData();
+    } else {
+      document.getElementById('auth-error').textContent = 'Incorrect password.';
+      document.getElementById('auth-pw').value = '';
+    }
+  }
+  document.getElementById('auth-pw').addEventListener('keydown', e => {
+    if (e.key === 'Enter') tryAuth();
+  });
+  // Check if already authed this session
+  if (sessionStorage.getItem('hct_auth') === 'client') {
+    document.getElementById('auth').classList.add('hidden');
+    document.getElementById('app').classList.add('visible');
+    loadAllData();
+  }
+  async function sbFetch(table, query = '') {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/${table}?${query}`, {
+      headers: { 'apikey': SUPABASE_KEY, 'Authorization': `Bearer ${SUPABASE_KEY}` }
+    });
+    if (!res.ok) throw new Error(`${table}: ${res.status}`);
+    return res.json();
+  }
+  async function loadAllData() {
+    try {
+      const [phases, events, deadlines, claims, nodes] = await Promise.all([
+        sbFetch('phases', `case_id=eq.${CASE_ID}&order=sort_order`),
+        sbFetch('timeline_events', `case_id=eq.${CASE_ID}&order=sort_order`),
+        sbFetch('deadlines', `case_id=eq.${CASE_ID}&order=sort_order`),
+        sbFetch('claims', `case_id=eq.${CASE_ID}&order=sort_order`),
+        sbFetch('decision_nodes', `case_id=eq.${CASE_ID}&order=sort_order`),
+      ]);
+      cachedData = { phases, events, deadlines, claims, nodes };
+      document.getElementById('last-updated').textContent = new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+      renderAll();
+    } catch (err) {
+      console.error(err);
+      document.querySelectorAll('.loading').forEach(el => {
+        el.innerHTML = `<p style="color:var(--red)">Failed to load: ${err.message}</p>`;
+      });
+    }
+  }
+  function filterItems(items) {
+    if (!IS_CLIENT) return items;
+    return items.filter(i => !i.is_internal_only);
+  }
+  function renderTimeline() {
+    const el = document.getElementById('timeline-content');
+    const phases = cachedData.phases || [];
+    const events = filterItems(cachedData.events || []);
+    let h = '';
+    phases.forEach(phase => {
+      const pe = events.filter(e => e.phase_id === phase.id);
+      h += `<div class="tl-phase"><div class="tl-phase-label"><h3>${phase.title}</h3><span>${phase.date_range}</span></div>`;
+      pe.forEach(ev => {
+        const badge = ev.is_internal_only ? '<span class="tl-internal-badge">INTERNAL</span>' : '';
+        h += `<div class="tl-item status-${ev.status}"><div class="tl-date">${ev.event_date}</div><div class="tl-title">${ev.title}${badge}</div><div class="tl-desc">${ev.description||''}</div></div>`;
+      });
+      h += '</div>';
+    });
+    el.innerHTML = h;
+  }
+  function nodeClass(type) {
+    const map = { outcome_good: 'outcome-good', outcome_neutral: 'outcome-neutral', outcome_escalate: 'outcome-escalate', outcome_bad: 'outcome-bad', current: 'highlight', decision: '' };
+    return map[type] || '';
+  }
+  function renderDecisions() {
+    const el = document.getElementById('decisions-content');
+    const nodes = filterItems(cachedData.nodes || []);
+    const main = nodes.filter(n => n.tree_group === 'main');
+    const ns = nodes.filter(n => n.tree_group === 'nonsolicitation');
+    let h = '<div class="section-title">Decision Tree: Key Branching Points</div>';
+    const root = main.find(n => n.node_type === 'current');
+    const dp1 = main.find(n => n.node_type === 'decision');
+    if (root) h += `<div class="tree-level"><div class="node highlight"><div class="node-label">${root.label||''}</div><div class="node-title">${root.title}</div><div class="node-desc">${root.description||''}</div></div></div><div class="arrow-down">\u25BC</div>`;
+    if (dp1) {
+      h += `<div class="tree-level"><div class="node" style="border-color:var(--sage)"><div class="node-label">${dp1.label||''}</div><div class="node-title">${dp1.title}</div></div></div><div class="arrow-down">\u25BC</div>`;
+      const children = main.filter(n => n.parent_id === dp1.id);
+      if (children.length) {
+        h += '<div class="branch-row">';
+        children.forEach(c => {
+          const gc = main.filter(n => n.parent_id === c.id);
+          h += `<div class="branch-group"><div class="branch-label">${c.branch_label||''}</div><div class="node ${nodeClass(c.node_type)}"><div class="node-title">${c.title}</div><div class="node-desc">${c.description||''}</div></div>`;
+          if (gc.length) {
+            h += '<div class="arrow-down">\u25BC</div><div class="branch-row">';
+            gc.forEach(g => h += `<div class="branch-group"><div class="branch-label">${g.branch_label||''}</div><div class="node ${nodeClass(g.node_type)}"><div class="node-title">${g.title}</div><div class="node-desc">${g.description||''}</div></div></div>`);
+            h += '</div>';
+          }
+          h += '</div>';
+        });
+        h += '</div>';
+      }
+    }
+    if (ns.length) {
+      const nsRoot = ns.find(n => !n.parent_id);
+      const nsKids = ns.filter(n => n.parent_id === nsRoot?.id);
+      h += '<div style="margin-top:40px"><div class="section-title">Parallel Track: Non-Solicitation Enforcement</div></div>';
+      if (nsRoot) h += `<div class="tree-level"><div class="node" style="border-color:var(--sage)"><div class="node-label">${nsRoot.label||''}</div><div class="node-title">${nsRoot.title}</div><div class="node-desc">${nsRoot.description||''}</div></div></div><div class="arrow-down">\u25BC</div>`;
+      if (nsKids.length) {
+        h += '<div class="branch-row">';
+        nsKids.forEach(c => h += `<div class="branch-group"><div class="branch-label">${c.branch_label||''}</div><div class="node ${nodeClass(c.node_type)}"><div class="node-title">${c.title}</div><div class="node-desc">${c.description||''}</div></div></div>`);
+        h += '</div>';
+      }
+    }
+    el.innerHTML = h;
+  }
+  function renderDeadlines() {
+    const el = document.getElementById('deadlines-content');
+    const items = filterItems(cachedData.deadlines || []);
+    const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    let h = '';
+    items.forEach(d => {
+      const dt = new Date(d.deadline_date + 'T12:00:00');
+      h += `<div class="deadline-card ${d.severity}"><div class="deadline-date-col"><div class="deadline-day">${dt.getDate()}</div><div class="deadline-month">${months[dt.getMonth()]} ${dt.getFullYear()}</div></div><div class="deadline-content"><div class="deadline-title">${d.title}</div><div class="deadline-desc">${d.description||''}</div>${d.countdown_label?`<div class="countdown-badge">${d.countdown_label}</div>`:''}</div></div>`;
+    });
+    el.innerHTML = h;
+  }
+  function renderClaims() {
+    const el = document.getElementById('claims-content');
+    const items = filterItems(cachedData.claims || []);
+    let h = '';
+    items.forEach(c => {
+      const ev = c.evidence || [];
+      h += `<div class="claim-card strength-${c.strength}"><div class="claim-number">${c.claim_number}</div><div class="claim-forum">${c.forum}</div><div class="claim-title">${c.title}</div><div class="claim-desc">${c.description||''}</div><div class="claim-strength">${c.strength.toUpperCase()}</div>`;
+      if (ev.length) {
+        h += '<div class="claim-evidence"><div class="claim-evidence-title">Key Evidence</div>';
+        ev.forEach(e => h += `<div class="evidence-item">${e}</div>`);
+        h += '</div>';
+      }
+      h += '</div>';
+    });
+    el.innerHTML = h;
+  }
+  function renderAll() { renderTimeline(); renderDecisions(); renderDeadlines(); renderClaims(); }
+  function showTab(id, btn) {
+    document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+    btn.classList.add('active');
+  }
+</script>
+</body>
+</html>
